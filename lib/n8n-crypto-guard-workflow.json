@@ -1,0 +1,364 @@
+{
+  "name": "Crypto Guard Analysis Workflow",
+  "nodes": [
+    {
+      "name": "Crypto Guard Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "position": [240, 300],
+      "webhookId": "crypto-guard-analysis",
+      "parameters": {
+        "path": "crypto-guard",
+        "options": {},
+        "responseMode": "lastNode"
+      },
+      "typeVersion": 1
+    },
+    {
+      "name": "Extract Analysis Data",
+      "type": "n8n-nodes-base.set",
+      "position": [460, 300],
+      "parameters": {
+        "values": {
+          "string": [
+            {
+              "name": "wallet",
+              "value": "={{$json.query.wallet || ''}}"
+            },
+            {
+              "name": "contract",
+              "value": "={{$json.query.contract || ''}}"
+            },
+            {
+              "name": "link",
+              "value": "={{$json.query.link || ''}}"
+            },
+            {
+              "name": "token",
+              "value": "={{$json.query.token || ''}}"
+            },
+            {
+              "name": "network",
+              "value": "={{$json.query.network || 'ethereum'}}"
+            },
+            {
+              "name": "amount",
+              "value": "={{$json.query.amount || ''}}"
+            }
+          ]
+        },
+        "options": {},
+        "keepOnlySet": true
+      },
+      "typeVersion": 1
+    },
+    {
+      "name": "Check Wallet",
+      "type": "n8n-nodes-base.if",
+      "position": [680, 200],
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{$json.wallet}}",
+              "operation": "isNotEmpty"
+            }
+          ]
+        }
+      },
+      "typeVersion": 1
+    },
+    {
+      "name": "Check Contract",
+      "type": "n8n-nodes-base.if",
+      "position": [680, 300],
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{$json.contract}}",
+              "operation": "isNotEmpty"
+            }
+          ]
+        }
+      },
+      "typeVersion": 1
+    },
+    {
+      "name": "Check Link",
+      "type": "n8n-nodes-base.if",
+      "position": [680, 400],
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{$json.link}}",
+              "operation": "isNotEmpty"
+            }
+          ]
+        }
+      },
+      "typeVersion": 1
+    },
+    {
+      "name": "Wallet Analysis",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [900, 200],
+      "parameters": {
+        "method": "GET",
+        "url": "=https://api.etherscan.io/api?module=account&action=txlist&address={{$json.wallet}}&startblock=0&endblock=99999999&sort=asc&apikey=YOUR_ETHERSCAN_API_KEY",
+        "options": {}
+      },
+      "typeVersion": 1
+    },
+    {
+      "name": "Contract Analysis",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [900, 300],
+      "parameters": {
+        "method": "GET",
+        "url": "=https://api.etherscan.io/api?module=contract&action=getsourcecode&address={{$json.contract}}&apikey=YOUR_ETHERSCAN_API_KEY",
+        "options": {}
+      },
+      "typeVersion": 1
+    },
+    {
+      "name": "Link Analysis",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [900, 400],
+      "parameters": {
+        "method": "GET",
+        "url": "=https://safebrowsing.googleapis.com/v4/threatMatches:find?key=YOUR_GOOGLE_SAFE_BROWSING_API_KEY",
+        "sendBody": true,
+        "bodyContentType": "json",
+        "jsonBody": "={\n  \"client\": {\n    \"clientId\": \"investguard\",\n    \"clientVersion\": \"1.0\"\n  },\n  \"threatInfo\": {\n    \"threatTypes\": [\"MALWARE\", \"SOCIAL_ENGINEERING\", \"UNWANTED_SOFTWARE\"],\n    \"platformTypes\": [\"ANY_PLATFORM\"],\n    \"threatEntryTypes\": [\"URL\"],\n    \"threatEntries\": [{\n      \"url\": \"{{$json.link}}\"\n    }]\n  }\n}",
+        "options": {}
+      },
+      "typeVersion": 1
+    },
+    {
+      "name": "Process Wallet Data",
+      "type": "n8n-nodes-base.function",
+      "position": [1120, 200],
+      "parameters": {
+        "functionCode": "const txs = $input.first().json.result || [];\nconst wallet = $('Extract Analysis Data').first().json.wallet;\n\n// Analyze transaction patterns\nconst analysis = {\n  address: wallet,\n  transaction_count: txs.length,\n  first_seen: txs.length > 0 ? new Date(parseInt(txs[0].timeStamp) * 1000) : null,\n  last_activity: txs.length > 0 ? new Date(parseInt(txs[txs.length - 1].timeStamp) * 1000) : null,\n  risk_indicators: [],\n  score: 100\n};\n\n// Check for suspicious patterns\nif (txs.length < 10) {\n  analysis.risk_indicators.push('Very new wallet with limited transaction history');\n  analysis.score -= 30;\n}\n\n// Check for only incoming transactions (possible rug pull)\nconst incomingTxs = txs.filter(tx => tx.to.toLowerCase() === wallet.toLowerCase());\nconst outgoingTxs = txs.filter(tx => tx.from.toLowerCase() === wallet.toLowerCase());\n\nif (incomingTxs.length > 0 && outgoingTxs.length === 0) {\n  analysis.risk_indicators.push('Only receives funds, never sends (possible rug pull)');\n  analysis.score -= 40;\n}\n\n// Check for high frequency transactions\nconst now = Date.now();\nconst oneDayAgo = now - (24 * 60 * 60 * 1000);\nconst recentTxs = txs.filter(tx => parseInt(tx.timeStamp) * 1000 > oneDayAgo);\n\nif (recentTxs.length > 100) {\n  analysis.risk_indicators.push('Unusually high transaction frequency');\n  analysis.score -= 20;\n}\n\nanalysis.score = Math.max(0, analysis.score);\n\nreturn [{\n  json: {\n    wallet_analysis: analysis,\n    analysis_type: 'wallet'\n  }\n}];"
+      },
+      "typeVersion": 1
+    },
+    {
+      "name": "Process Contract Data",
+      "type": "n8n-nodes-base.function",
+      "position": [1120, 300],
+      "parameters": {
+        "functionCode": "const contractData = $input.first().json.result || [];\nconst contract = $('Extract Analysis Data').first().json.contract;\n\nconst analysis = {\n  address: contract,\n  verified: contractData.length > 0 && contractData[0].SourceCode !== '',\n  risk_indicators: [],\n  score: 100,\n  risk_level: 'low'\n};\n\nif (contractData.length > 0) {\n  const sourceCode = contractData[0].SourceCode;\n  \n  if (!analysis.verified) {\n    analysis.risk_indicators.push('Contract source code not verified');\n    analysis.score -= 30;\n  }\n  \n  // Check for dangerous functions\n  if (sourceCode.includes('selfdestruct')) {\n    analysis.risk_indicators.push('Contains selfdestruct function');\n    analysis.score -= 50;\n    analysis.risk_level = 'critical';\n  }\n  \n  if (sourceCode.includes('transferOwnership') && !sourceCode.includes('onlyOwner')) {\n    analysis.risk_indicators.push('Unprotected ownership transfer');\n    analysis.score -= 40;\n    analysis.risk_level = 'high';\n  }\n  \n  if (sourceCode.includes('hidden') || sourceCode.includes('backdoor')) {\n    analysis.risk_indicators.push('Suspicious code patterns detected');\n    analysis.score -= 60;\n    analysis.risk_level = 'critical';\n  }\n}\n\nanalysis.score = Math.max(0, analysis.score);\n\nreturn [{\n  json: {\n    contract_analysis: analysis,\n    analysis_type: 'contract'\n  }\n}];"
+      },
+      "typeVersion": 1
+    },
+    {
+      "name": "Process Link Data",
+      "type": "n8n-nodes-base.function",
+      "position": [1120, 400],
+      "parameters": {
+        "functionCode": "const safeBrowsingData = $input.first().json;\nconst link = $('Extract Analysis Data').first().json.link;\n\nconst analysis = {\n  url: link,\n  is_safe: !safeBrowsingData.matches || safeBrowsingData.matches.length === 0,\n  threats: safeBrowsingData.matches || [],\n  risk_level: 0,\n  score: 100\n};\n\nif (safeBrowsingData.matches && safeBrowsingData.matches.length > 0) {\n  analysis.risk_level = 90;\n  analysis.score = 10;\n  analysis.threats = safeBrowsingData.matches.map(match => match.threatType);\n}\n\n// Additional URL pattern analysis\nconst suspiciousPatterns = [\n  /bit\\.ly|tinyurl|short/i,\n  /crypto.*[0-9]{3,}/i,\n  /investment.*[0-9]{3,}/i,\n  /trading.*[0-9]{3,}/i,\n  /\\.(tk|ml|ga|cf|click|download|exe|zip)$/i\n];\n\nfor (const pattern of suspiciousPatterns) {\n  if (pattern.test(link)) {\n    analysis.risk_level = Math.max(analysis.risk_level, 70);\n    analysis.score -= 30;\n    break;\n  }\n}\n\nanalysis.score = Math.max(0, analysis.score);\n\nreturn [{\n  json: {\n    link_analysis: analysis,\n    analysis_type: 'link'\n  }\n}];"
+      },
+      "typeVersion": 1
+    },
+    {
+      "name": "Aggregate Results",
+      "type": "n8n-nodes-base.function",
+      "position": [1340, 300],
+      "parameters": {
+        "functionCode": "const inputs = $input.all();\nconst originalData = $('Extract Analysis Data').first().json;\n\nlet walletAnalysis = null;\nlet contractAnalysis = null;\nlet linkAnalysis = null;\n\n// Collect all analysis results\nfor (const input of inputs) {\n  const data = input.json;\n  if (data.analysis_type === 'wallet') {\n    walletAnalysis = data.wallet_analysis;\n  } else if (data.analysis_type === 'contract') {\n    contractAnalysis = data.contract_analysis;\n  } else if (data.analysis_type === 'link') {\n    linkAnalysis = data.link_analysis;\n  }\n}\n\n// Calculate overall risk score\nlet finalScore = 100;\nlet warnings = [];\nlet recommendations = [];\nlet finalStatus = 'SAFE';\n\nif (walletAnalysis) {\n  finalScore = Math.min(finalScore, walletAnalysis.score);\n  if (walletAnalysis.score < 30) {\n    warnings.push('High-risk wallet detected');\n    finalStatus = 'SCAM';\n  } else if (walletAnalysis.score < 60) {\n    warnings.push('Suspicious wallet patterns detected');\n    if (finalStatus === 'SAFE') finalStatus = 'RISKY';\n  }\n}\n\nif (contractAnalysis) {\n  finalScore = Math.min(finalScore, contractAnalysis.score);\n  if (contractAnalysis.risk_level === 'critical') {\n    warnings.push('Critical contract vulnerabilities detected');\n    finalStatus = 'SCAM';\n  } else if (contractAnalysis.risk_level === 'high') {\n    warnings.push('High-risk contract detected');\n    if (finalStatus === 'SAFE') finalStatus = 'RISKY';\n  }\n}\n\nif (linkAnalysis) {\n  finalScore = Math.min(finalScore, linkAnalysis.score);\n  if (linkAnalysis.risk_level > 70) {\n    warnings.push('Phishing link detected');\n    finalStatus = 'SCAM';\n  } else if (linkAnalysis.risk_level > 40) {\n    warnings.push('Suspicious link detected');\n    if (finalStatus === 'SAFE') finalStatus = 'RISKY';\n  }\n}\n\n// Generate recommendations\nif (finalStatus === 'SCAM') {\n  recommendations.push('DO NOT proceed with this transaction');\n  recommendations.push('This appears to be a scam - avoid completely');\n} else if (finalStatus === 'RISKY') {\n  recommendations.push('Exercise extreme caution');\n  recommendations.push('Consider using a test transaction first');\n  recommendations.push('Conduct additional research before proceeding');\n} else {\n  recommendations.push('Appears safe, but always verify independently');\n  recommendations.push('Consider using smaller amounts for first transactions');\n}\n\nconst result = {\n  wallet_score: walletAnalysis?.score || 0,\n  contract_check: contractAnalysis?.risk_level?.toUpperCase() || 'UNKNOWN',\n  link_check: linkAnalysis?.risk_level > 70 ? 'PHISHING' : linkAnalysis?.risk_level > 40 ? 'SUSPICIOUS' : 'SAFE',\n  final_status: finalStatus,\n  warnings: warnings,\n  recommendations: recommendations,\n  detailed_analysis: {\n    wallet_analysis: walletAnalysis,\n    contract_analysis: contractAnalysis,\n    link_analysis: linkAnalysis\n  },\n  trust_score: finalScore,\n  n8n_enhanced: true\n};\n\nreturn [{ json: result }];"
+      },
+      "typeVersion": 1
+    },
+    {
+      "name": "Store in Airtable",
+      "type": "n8n-nodes-base.airtable",
+      "position": [1560, 300],
+      "parameters": {
+        "table": "Crypto Guard Results",
+        "options": {},
+        "operation": "append",
+        "application": "YOUR_AIRTABLE_BASE_ID",
+        "fields": [
+          {
+            "fieldName": "Wallet",
+            "fieldValue": "={{$json.detailed_analysis.wallet_analysis?.address || 'N/A'}}"
+          },
+          {
+            "fieldName": "Contract",
+            "fieldValue": "={{$json.detailed_analysis.contract_analysis?.address || 'N/A'}}"
+          },
+          {
+            "fieldName": "Link",
+            "fieldValue": "={{$json.detailed_analysis.link_analysis?.url || 'N/A'}}"
+          },
+          {
+            "fieldName": "Final Status",
+            "fieldValue": "={{$json.final_status}}"
+          },
+          {
+            "fieldName": "Trust Score",
+            "fieldValue": "={{$json.trust_score}}"
+          },
+          {
+            "fieldName": "Warnings",
+            "fieldValue": "={{$json.warnings.join('; ')}}"
+          },
+          {
+            "fieldName": "Timestamp",
+            "fieldValue": "={{new Date().toISOString()}}"
+          }
+        ]
+      },
+      "credentials": {
+        "airtableApi": "Personal Airtable API creds"
+      },
+      "typeVersion": 1
+    }
+  ],
+  "connections": {
+    "Crypto Guard Webhook": {
+      "main": [
+        [
+          {
+            "node": "Extract Analysis Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Analysis Data": {
+      "main": [
+        [
+          {
+            "node": "Check Wallet",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Check Contract",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Check Link",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Wallet": {
+      "main": [
+        [
+          {
+            "node": "Wallet Analysis",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Contract": {
+      "main": [
+        [
+          {
+            "node": "Contract Analysis",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Link": {
+      "main": [
+        [
+          {
+            "node": "Link Analysis",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wallet Analysis": {
+      "main": [
+        [
+          {
+            "node": "Process Wallet Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Contract Analysis": {
+      "main": [
+        [
+          {
+            "node": "Process Contract Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Link Analysis": {
+      "main": [
+        [
+          {
+            "node": "Process Link Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Process Wallet Data": {
+      "main": [
+        [
+          {
+            "node": "Aggregate Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Process Contract Data": {
+      "main": [
+        [
+          {
+            "node": "Aggregate Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Process Link Data": {
+      "main": [
+        [
+          {
+            "node": "Aggregate Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate Results": {
+      "main": [
+        [
+          {
+            "node": "Store in Airtable",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}
