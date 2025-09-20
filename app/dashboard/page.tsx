@@ -58,9 +58,6 @@ export default async function DashboardPage() {
             <Link href="/scanner" className="text-muted-foreground hover:text-foreground transition-colors">
               Scanner
             </Link>
-            <Link href="/crypto-guard" className="text-muted-foreground hover:text-foreground transition-colors">
-              Crypto Analysis
-            </Link>
             <Link href="/reports" className="text-muted-foreground hover:text-foreground transition-colors">
               My Reports
             </Link>

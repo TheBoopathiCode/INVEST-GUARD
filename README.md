@@ -6,16 +6,10 @@ InvestGuard is a comprehensive security platform designed to protect investors f
 
 ### Core Security Features
 - **Advanced URL Scanner**: Real-time analysis of investment platforms and websites
-- **Crypto Security Analysis**: Multi-dimensional cryptocurrency threat detection
 - **SEBI Registration Checker**: Verification of legitimate financial platforms
 - **Community Reporting System**: Crowdsourced threat intelligence
 - **Real-time Alerts**: Instant notifications for suspicious activities
-
-### Crypto Security Analysis
-- **Wallet Analysis**: Transaction pattern analysis and reputation scoring
-- **Smart Contract Analysis**: Source code verification and vulnerability detection
-- **Link Analysis**: Phishing detection and URL pattern analysis
-- **n8n Integration**: Advanced workflow automation for threat detection
+- **Educational Resources**: Comprehensive guides on investment security
 
 ### Platform Features
 - **User Authentication**: Secure login with Supabase Auth
@@ -31,15 +25,13 @@ InvestGuard is a comprehensive security platform designed to protect investors f
 - **Backend**: Next.js API Routes, Supabase
 - **Database**: Supabase PostgreSQL
 - **Authentication**: Supabase Auth
-- **Automation**: n8n Workflows
-- **External APIs**: Etherscan, Google Safe Browsing, SEBI
+- **External APIs**: Google Safe Browsing, SEBI
 
 ## 📋 Prerequisites
 
 - Node.js 18+ 
 - npm or pnpm
 - Supabase account
-- n8n instance (optional, for advanced features)
 
 ## 🔧 Installation
 
@@ -63,12 +55,7 @@ InvestGuard is a comprehensive security platform designed to protect investors f
    NEXT_PUBLIC_SUPABASE_ANON_KEY=your_supabase_anon_key
    SUPABASE_SERVICE_ROLE_KEY=your_supabase_service_role_key
    
-   # Optional: n8n Integration
-   N8N_WEBHOOK_URL=your_n8n_webhook_url
-   N8N_AIRTABLE_WEBHOOK_URL=your_airtable_webhook_url
-   
    # Optional: External API Keys
-   ETHERSCAN_API_KEY=your_etherscan_api_key
    GOOGLE_SAFE_BROWSING_API_KEY=your_google_api_key
    ```
 
@@ -100,12 +87,8 @@ InvestGuard is a comprehensive security platform designed to protect investors f
 - SEBI registration verification
 - Community report integration
 - Advanced pattern matching
-
-### Crypto Analysis
-- Wallet reputation scoring
-- Smart contract vulnerability detection
-- Phishing link identification
-- Transaction pattern analysis
+- Phishing detection
+- Suspicious domain identification
 
 ### Admin Features
 - Comprehensive analytics dashboard
@@ -117,30 +100,27 @@ InvestGuard is a comprehensive security platform designed to protect investors f
 
 ### Public Endpoints
 - `GET /api/scan?url={url}` - Scan URL for threats
-- `POST /api/crypto-guard` - Analyze crypto assets
 
 ### Admin Endpoints
 - `GET /api/admin/stats` - Platform statistics
 - `POST /api/admin/alerts` - Create security alerts
 - `GET /api/admin/reports` - Get user reports
 
-## 🔄 n8n Integration
+## 🔄 Advanced Features
 
-InvestGuard includes advanced n8n workflow integration for:
+InvestGuard includes advanced features for:
 - Automated threat detection
 - External API integration
 - Real-time notifications
-- Data aggregation and analysis
-
-See `CRYPTO_GUARD_SETUP.md` for detailed n8n configuration.
+- Community-driven protection
 
 ## 📱 User Interface
 
 ### Pages
 - `/` - Landing page with scanner
 - `/dashboard` - User dashboard
-- `/crypto-guard` - Crypto security analysis
 - `/reports` - User reports and history
+- `/education` - Educational resources
 - `/admin` - Admin panel (restricted)
 
 ### Components
@@ -212,8 +192,8 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 - ✅ Core scanning functionality
 - ✅ User authentication
 - ✅ Admin dashboard
-- ✅ Crypto security analysis
-- ✅ n8n integration
+- ✅ Community reporting system
+- ✅ Educational resources
 - 🔄 Mobile app (planned)
 - 🔄 API marketplace (planned)
 - 🔄 Advanced ML detection (planned)

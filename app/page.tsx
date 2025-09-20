@@ -21,9 +21,6 @@ export default function HomePage() {
             <Link href="#scanner" className="text-muted-foreground hover:text-foreground transition-colors">
               Scanner
             </Link>
-            <Link href="/crypto-guard" className="text-muted-foreground hover:text-foreground transition-colors">
-              Crypto Analysis
-            </Link>
             <Link href="#education" className="text-muted-foreground hover:text-foreground transition-colors">
               Learn
             </Link>
