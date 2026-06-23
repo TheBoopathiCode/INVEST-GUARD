@@ -1,17 +1,48 @@
-import { createBrowserClient } from "@supabase/ssr"
+const MOCK_USER = {
+  id: "mock-user-001",
+  email: "admin@investguard.com",
+  created_at: "2024-01-01T00:00:00.000Z",
+}
+
+function isLoggedIn(): boolean {
+  if (typeof document === "undefined") return false
+  return document.cookie.includes("investguard_session=authenticated")
+}
 
 export function createClient() {
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
-  const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+  return {
+    auth: {
+      getUser: async () => {
+        if (isLoggedIn()) {
+          return { data: { user: MOCK_USER }, error: null }
+        }
+        return { data: { user: null }, error: { message: "Not authenticated" } }
+      },
+      signOut: async () => {
+        await fetch("/api/auth/signout", { method: "POST" })
+        return { error: null }
+      },
+    },
 
-  console.log("[v0] Creating Supabase client")
-  console.log("[v0] URL exists:", !!supabaseUrl)
-  console.log("[v0] Key exists:", !!supabaseAnonKey)
-
-  if (!supabaseUrl || !supabaseAnonKey) {
-    console.error("[v0] Missing Supabase environment variables")
-    throw new Error("Missing Supabase environment variables")
+    from: (_table: string) => ({
+      select: (_cols?: string, _opts?: any) => ({
+        eq: (_col: string, _val: any) => ({
+          single: async () => ({ data: null, error: null }),
+          order: (_c: string, _o?: any) => ({
+            limit: (_n: number) => Promise.resolve({ data: [], error: null, count: 0 }),
+          }),
+        }),
+        ilike: (_col: string, _val: string) => ({
+          limit: (_n: number) => Promise.resolve({ data: [], error: null }),
+        }),
+        or: (_filter: string) => ({
+          eq: (_c: string, _v: any) => Promise.resolve({ data: [], error: null, count: 0 }),
+          order: (_c: string, _o?: any) => ({
+            limit: (_n: number) => Promise.resolve({ data: [], error: null, count: 0 }),
+          }),
+        }),
+      }),
+      insert: (_data: any) => Promise.resolve({ data: null, error: null }),
+    }),
   }
-
-  return createBrowserClient(supabaseUrl, supabaseAnonKey)
 }

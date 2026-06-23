@@ -2,15 +2,17 @@
 
 import type React from "react"
 
-import { createClient } from "@/lib/supabase/client"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Shield, AlertCircle } from "lucide-react"
+import { Shield, AlertCircle, KeyRound } from "lucide-react"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 import { useState, Suspense } from "react"
+
+const HINT_EMAIL = "admin@investguard.com"
+const HINT_PASSWORD = "Admin@123"
 
 function LoginForm() {
   const [email, setEmail] = useState("")
@@ -23,28 +25,33 @@ function LoginForm() {
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault()
-    const supabase = createClient()
     setIsLoading(true)
     setError(null)
 
-    console.log("[v0] Starting login process")
-    console.log("[v0] Supabase URL:", process.env.NEXT_PUBLIC_SUPABASE_URL)
-    console.log("[v0] Supabase client created:", !!supabase)
-
     try {
-      const { error } = await supabase.auth.signInWithPassword({
-        email,
-        password,
+      const res = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password }),
       })
-      if (error) throw error
-      console.log("[v0] Login successful, redirecting to:", redirectTo)
+
+      if (!res.ok) {
+        const data = await res.json()
+        throw new Error(data.error || "Invalid credentials")
+      }
+
       router.push(redirectTo)
-    } catch (error: unknown) {
-      console.log("[v0] Login error:", error)
-      setError(error instanceof Error ? error.message : "An error occurred")
+      router.refresh()
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "An error occurred")
     } finally {
       setIsLoading(false)
     }
+  }
+
+  const fillDemoCredentials = () => {
+    setEmail(HINT_EMAIL)
+    setPassword(HINT_PASSWORD)
   }
 
   return (
@@ -59,6 +66,23 @@ function LoginForm() {
             </div>
             <h1 className="text-2xl font-bold">Welcome Back</h1>
             <p className="text-muted-foreground">Sign in to your account to continue protecting your investments</p>
+          </div>
+
+          {/* Demo credentials hint */}
+          <div className="flex items-start gap-3 p-3 text-sm bg-blue-50 border border-blue-200 rounded-md text-blue-700">
+            <KeyRound className="h-4 w-4 mt-0.5 shrink-0" />
+            <div>
+              <p className="font-medium mb-1">Demo Credentials</p>
+              <p>Email: <code className="bg-blue-100 px-1 rounded">{HINT_EMAIL}</code></p>
+              <p>Password: <code className="bg-blue-100 px-1 rounded">{HINT_PASSWORD}</code></p>
+              <button
+                type="button"
+                onClick={fillDemoCredentials}
+                className="mt-2 text-blue-600 underline hover:no-underline text-xs"
+              >
+                Click to autofill →
+              </button>
+            </div>
           </div>
 
           <Card>
@@ -101,30 +125,13 @@ function LoginForm() {
                   </Button>
                 </div>
                 <div className="mt-4 text-center text-sm">
-                  Don&apos;t have an account?{" "}
-                  <Link href="/auth/sign-up" className="text-blue-600 hover:underline">
-                    Create one here
-                  </Link>
-                </div>
-                <div className="mt-2 text-center text-sm">
-                  <Link href="/auth/forgot-password" className="text-muted-foreground hover:text-foreground">
-                    Forgot your password?
+                  <Link href="/" className="text-muted-foreground hover:text-foreground">
+                    ← Back to home
                   </Link>
                 </div>
               </form>
             </CardContent>
           </Card>
-
-          <div className="text-center text-xs text-muted-foreground">
-            By signing in, you agree to our{" "}
-            <Link href="/terms" className="hover:underline">
-              Terms of Service
-            </Link>{" "}
-            and{" "}
-            <Link href="/privacy" className="hover:underline">
-              Privacy Policy
-            </Link>
-          </div>
         </div>
       </div>
     </div>

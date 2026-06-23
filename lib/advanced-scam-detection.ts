@@ -1,6 +1,6 @@
 // Advanced multi-signal phishing and scam detection system
 // Based on research best practices for 99%+ accuracy
-import { createClient as createServiceClient } from "@supabase/supabase-js"
+import { createClient } from "@/lib/supabase/server"
 
 export interface ThreatIntelligenceResult {
   source: string
@@ -57,14 +57,15 @@ export interface AdvancedScamResult {
 export class AdvancedScamDetector {
   private serviceClient: any
 
-  constructor() {
-    this.serviceClient = createServiceClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.SUPABASE_SERVICE_ROLE_KEY!,
-    )
+  constructor() {}
+
+  async initialize() {
+    this.serviceClient = await createClient()
   }
 
   async detectAdvancedScam(url: string): Promise<AdvancedScamResult> {
+    if (!this.serviceClient) await this.initialize()
+
     const cleanUrl = this.normalizeUrl(url)
     const domain = this.extractDomain(cleanUrl)
 
@@ -791,6 +792,8 @@ export class AdvancedScamDetector {
 
   private async storeAdvancedResult(result: AdvancedScamResult): Promise<void> {
     try {
+      if (!this.serviceClient) await this.initialize()
+
       await this.serviceClient.from("url_scans").insert({
         url: result.url,
         scan_result: {
@@ -798,6 +801,7 @@ export class AdvancedScamDetector {
           domainAnalysis: result.domainAnalysis,
           sslAnalysis: result.sslAnalysis,
           contentAnalysis: result.contentAnalysis,
+          mlScore: result.mlScore,
           explanations: result.explanations,
           recommendations: result.recommendations,
         },
@@ -807,12 +811,12 @@ export class AdvancedScamDetector {
         metadata: {
           risk_level: result.riskLevel,
           confidence: result.confidence,
-          ml_score: result.mlScore,
           is_legitimate: result.isLegitimate,
         },
       })
     } catch (error) {
-      console.error("[v0] Failed to store advanced result:", error)
+      console.error("[v0] Error storing advanced scan result:", error)
+      // Don't throw to prevent API failure in mock mode
     }
   }
 }

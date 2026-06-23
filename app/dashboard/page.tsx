@@ -3,7 +3,7 @@ import { createClient } from "@/lib/supabase/server"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
-import { Shield, Search, AlertTriangle, TrendingUp, Users, BookOpen } from "lucide-react"
+import { Shield, Search, AlertTriangle, TrendingUp, Users, BookOpen, Database, BarChart3, Flame, FileText, Bot } from "lucide-react"
 import Link from "next/link"
 import { UserNav } from "@/components/user-nav"
 
@@ -126,6 +126,86 @@ export default async function DashboardPage() {
               </Button>
             </CardContent>
           </Card>
+        </div>
+
+        {/* SEBI Feature Modules */}
+        <div className="mb-8">
+          <h2 className="text-lg font-semibold mb-3 flex items-center gap-2">
+            <Shield className="h-5 w-5 text-blue-600" />
+            SEBI Verification Tools
+          </h2>
+          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <Link href="/verify">
+              <Card className="hover:border-blue-300 hover:shadow-sm transition-all cursor-pointer">
+                <CardContent className="pt-4 pb-3">
+                  <div className="flex items-center gap-3">
+                    <div className="bg-blue-100 p-2 rounded-lg"><Database className="h-4 w-4 text-blue-700" /></div>
+                    <div>
+                      <p className="font-semibold text-sm">Verify Advisor</p>
+                      <p className="text-xs text-muted-foreground">SEBI IA/RA Registry</p>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            </Link>
+
+            <Link href="/funds">
+              <Card className="hover:border-teal-300 hover:shadow-sm transition-all cursor-pointer">
+                <CardContent className="pt-4 pb-3">
+                  <div className="flex items-center gap-3">
+                    <div className="bg-teal-100 p-2 rounded-lg"><BarChart3 className="h-4 w-4 text-teal-700" /></div>
+                    <div>
+                      <p className="font-semibold text-sm">Fund Checker</p>
+                      <p className="text-xs text-muted-foreground">Live NAV from AMFI</p>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            </Link>
+
+            <Link href="/ipo">
+              <Card className="hover:border-orange-300 hover:shadow-sm transition-all cursor-pointer">
+                <CardContent className="pt-4 pb-3">
+                  <div className="flex items-center gap-3">
+                    <div className="bg-orange-100 p-2 rounded-lg"><Flame className="h-4 w-4 text-orange-700" /></div>
+                    <div>
+                      <p className="font-semibold text-sm">IPO Siren</p>
+                      <p className="text-xs text-muted-foreground">Live subscriptions</p>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            </Link>
+
+            <Link href="/grievance">
+              <Card className="hover:border-emerald-300 hover:shadow-sm transition-all cursor-pointer">
+                <CardContent className="pt-4 pb-3">
+                  <div className="flex items-center gap-3">
+                    <div className="bg-emerald-100 p-2 rounded-lg"><FileText className="h-4 w-4 text-emerald-700" /></div>
+                    <div>
+                      <p className="font-semibold text-sm">Grievance</p>
+                      <p className="text-xs text-muted-foreground">SCORES 2.0 Guide</p>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            </Link>
+
+            <Link href="/ai-assist" className="sm:col-span-2 lg:col-span-4">
+              <Card className="hover:border-purple-300 hover:shadow-sm transition-all cursor-pointer bg-gradient-to-r from-purple-50 to-indigo-50 border-purple-200">
+                <CardContent className="pt-4 pb-3">
+                  <div className="flex items-center gap-3">
+                    <div className="bg-purple-100 p-2 rounded-lg"><Bot className="h-5 w-5 text-purple-700" /></div>
+                    <div>
+                      <p className="font-semibold">AI Scam Detection Assistant</p>
+                      <p className="text-sm text-muted-foreground">Ask: "Is [name] registered with SEBI?" — Get instant factual verification</p>
+                    </div>
+                    <Badge variant="secondary" className="ml-auto text-xs">Try Now</Badge>
+                  </div>
+                </CardContent>
+              </Card>
+            </Link>
+          </div>
         </div>
 
         <div className="grid lg:grid-cols-2 gap-8">

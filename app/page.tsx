@@ -1,11 +1,15 @@
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
-import { Shield, Search, Users, BookOpen, AlertTriangle, CheckCircle, Globe, Smartphone } from "lucide-react"
+import {
+  Shield, Search, Users, BookOpen, AlertTriangle, CheckCircle, Globe, Smartphone,
+  Bot, BarChart3, Flame, FileText, Database, Sparkles
+} from "lucide-react"
 import Link from "next/link"
 import { ScamScanner } from "@/components/scam-scanner"
 import { StatsSection } from "@/components/stats-section"
 import { LanguageSelector } from "@/components/language-selector"
+import { SebiDisclaimer } from "@/components/sebi-disclaimer"
 
 export default function HomePage() {
   return (
@@ -18,14 +22,20 @@ export default function HomePage() {
             <span className="text-2xl font-bold text-foreground">InvestGuard</span>
           </div>
           <nav className="hidden md:flex items-center gap-6">
-            <Link href="#scanner" className="text-muted-foreground hover:text-foreground transition-colors">
-              Scanner
+            <Link href="/verify" className="text-muted-foreground hover:text-foreground transition-colors">
+              Verify
             </Link>
-            <Link href="#education" className="text-muted-foreground hover:text-foreground transition-colors">
-              Learn
+            <Link href="/funds" className="text-muted-foreground hover:text-foreground transition-colors">
+              Funds
             </Link>
-            <Link href="#reports" className="text-muted-foreground hover:text-foreground transition-colors">
-              Reports
+            <Link href="/ipo" className="text-muted-foreground hover:text-foreground transition-colors">
+              IPO Siren
+            </Link>
+            <Link href="/grievance" className="text-muted-foreground hover:text-foreground transition-colors">
+              Grievance
+            </Link>
+            <Link href="/ai-assist" className="text-muted-foreground hover:text-foreground transition-colors">
+              AI Assist
             </Link>
             <LanguageSelector />
             <Button asChild>
@@ -34,6 +44,13 @@ export default function HomePage() {
           </nav>
         </div>
       </header>
+
+      {/* SEBI Disclaimer Banner */}
+      <div className="bg-amber-50 border-b border-amber-200 px-4 py-2">
+        <div className="container mx-auto max-w-5xl">
+          <SebiDisclaimer variant="compact" />
+        </div>
+      </div>
 
       {/* Hero Section */}
       <section className="py-20 px-4">
@@ -185,6 +202,139 @@ export default function HomePage() {
         </div>
       </section>
 
+      {/* NEW: Core SEBI Features Section */}
+      <section className="py-16 px-4 bg-gradient-to-br from-blue-600 to-indigo-700 text-white">
+        <div className="container mx-auto">
+          <div className="text-center mb-12">
+            <Badge className="mb-4 bg-white/20 text-white border-white/30">SEBI-Compliant Verification Tools</Badge>
+            <h2 className="text-3xl font-bold mb-4">India's Most Complete Investor Protection Platform</h2>
+            <p className="text-blue-100 text-lg max-w-2xl mx-auto">
+              Powered by public SEBI, BSE, NSE, and AMFI data — strictly non-advisory, fully compliant.
+            </p>
+          </div>
+
+          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-5">
+            <Link href="/verify" className="group">
+              <Card className="h-full border-white/20 bg-white/10 backdrop-blur text-white hover:bg-white/20 transition-all cursor-pointer">
+                <CardHeader>
+                  <Database className="h-10 w-10 mb-2 text-blue-200" />
+                  <CardTitle className="text-white">Advisor/Broker Verification</CardTitle>
+                  <CardDescription className="text-blue-200">
+                    Search SEBI IA/RA registry — instantly verify if your advisor is registered or a fake guru
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <ul className="text-sm text-blue-100 space-y-1">
+                    <li>• Investment Adviser (INA) lookup</li>
+                    <li>• Research Analyst (INH) lookup</li>
+                    <li>• RBI domain trust checker (.bank.in)</li>
+                    <li>• Live SEBI scraper with fallback</li>
+                  </ul>
+                </CardContent>
+              </Card>
+            </Link>
+
+            <Link href="/funds" className="group">
+              <Card className="h-full border-white/20 bg-white/10 backdrop-blur text-white hover:bg-white/20 transition-all cursor-pointer">
+                <CardHeader>
+                  <BarChart3 className="h-10 w-10 mb-2 text-teal-200" />
+                  <CardTitle className="text-white">Mutual Fund Data Checker</CardTitle>
+                  <CardDescription className="text-blue-200">
+                    Live NAV data for all SEBI-registered mutual funds via AMFI public data
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <ul className="text-sm text-blue-100 space-y-1">
+                    <li>• Real-time NAV from AMFI</li>
+                    <li>• 1M / 1Y return calculation</li>
+                    <li>• Full NAV history table</li>
+                    <li>• No personalized advice</li>
+                  </ul>
+                </CardContent>
+              </Card>
+            </Link>
+
+            <Link href="/ipo" className="group">
+              <Card className="h-full border-white/20 bg-white/10 backdrop-blur text-white hover:bg-white/20 transition-all cursor-pointer">
+                <CardHeader>
+                  <Flame className="h-10 w-10 mb-2 text-orange-200" />
+                  <CardTitle className="text-white">IPO Siren Tracker</CardTitle>
+                  <CardDescription className="text-blue-200">
+                    Live subscription stats, GMP, upcoming issues, and post-listing performance
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <ul className="text-sm text-blue-100 space-y-1">
+                    <li>• QIB / NII / Retail subscription bars</li>
+                    <li>• Grey Market Premium (GMP)</li>
+                    <li>• Upcoming & open IPO calendar</li>
+                    <li>• Listing gain/loss tracking</li>
+                  </ul>
+                </CardContent>
+              </Card>
+            </Link>
+
+            <Link href="/grievance" className="group">
+              <Card className="h-full border-white/20 bg-white/10 backdrop-blur text-white hover:bg-white/20 transition-all cursor-pointer">
+                <CardHeader>
+                  <FileText className="h-10 w-10 mb-2 text-emerald-200" />
+                  <CardTitle className="text-white">Investor Grievance Support</CardTitle>
+                  <CardDescription className="text-blue-200">
+                    Step-by-step SCORES 2.0 complaint guide, investor charter rights & emergency contacts
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <ul className="text-sm text-blue-100 space-y-1">
+                    <li>• SEBI SCORES 2.0 integration</li>
+                    <li>• Investor Charter do's & don'ts</li>
+                    <li>• Complaint category guide</li>
+                    <li>• SEBI / NSE / BSE helplines</li>
+                  </ul>
+                </CardContent>
+              </Card>
+            </Link>
+
+            <Link href="/ai-assist" className="group">
+              <Card className="h-full border-white/20 bg-white/10 backdrop-blur text-white hover:bg-white/20 transition-all cursor-pointer">
+                <CardHeader>
+                  <Bot className="h-10 w-10 mb-2 text-purple-200" />
+                  <CardTitle className="text-white">AI Scam Detection Chat</CardTitle>
+                  <CardDescription className="text-blue-200">
+                    Chat-based SEBI registry lookup and scam red-flag detection — non-advisory AI
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <ul className="text-sm text-blue-100 space-y-1">
+                    <li>• Natural language registry query</li>
+                    <li>• Scam keyword detection</li>
+                    <li>• Instant verification responses</li>
+                    <li>• 100% factual, no advice</li>
+                  </ul>
+                </CardContent>
+              </Card>
+            </Link>
+
+            <Card className="h-full border-white/20 bg-white/5 backdrop-blur text-white">
+              <CardHeader>
+                <Sparkles className="h-10 w-10 mb-2 text-yellow-200" />
+                <CardTitle className="text-white">SEBI Scraper Engine</CardTitle>
+                <CardDescription className="text-blue-200">
+                  Live scraping from SEBI.gov.in and BSE IAASB portals with intelligent fallback
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <ul className="text-sm text-blue-100 space-y-1">
+                  <li>• SEBI intermediary page scraper</li>
+                  <li>• BSE IAASB member list parser</li>
+                  <li>• RBI domain trust verifier</li>
+                  <li>• API endpoint: /api/sebi-scrape</li>
+                </ul>
+              </CardContent>
+            </Card>
+          </div>
+        </div>
+      </section>
+
       {/* Warning Section */}
       <section className="py-16 px-4 bg-red-50 dark:bg-red-950/20">
         <div className="container mx-auto max-w-4xl">
@@ -318,7 +468,11 @@ export default function HomePage() {
           </div>
 
           <div className="border-t mt-8 pt-8 text-center text-sm text-muted-foreground">
-            <p>&copy; 2024 InvestGuard. All rights reserved. Not affiliated with SEBI or any government agency.</p>
+            <p>&copy; 2024 InvestGuard. All rights reserved.</p>
+            <p className="mt-1">
+              Not affiliated with SEBI, RBI, NSE, BSE, or any government agency. This is a non-advisory information service.
+              Data sourced from public SEBI/BSE/AMFI registries.
+            </p>
           </div>
         </div>
       </footer>

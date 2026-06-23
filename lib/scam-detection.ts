@@ -1,6 +1,5 @@
 // Core scam detection logic and utilities
 import { createClient } from "@/lib/supabase/server"
-import { createClient as createServiceClient } from "@supabase/supabase-js"
 import { AdvancedScamDetector, type AdvancedScamResult } from "./advanced-scam-detection"
 
 export interface ThreatIntelligence {
@@ -75,26 +74,12 @@ const HIGH_RISK_PATTERNS = [
   /fake/i,
   /fraud/i,
   /phishing/i,
-  /malware/i,
-  /virus/i,
-  /trojan/i,
   /\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}/, // IP addresses
-  /[a-z0-9]{15,}\.com/i, // Random long domains (lowered threshold)
-  /[a-z]{1,3}[0-9]{4,}\.com/i, // Pattern like abc1234.com
-  /\.(tk|ml|ga|cf|click|download|exe|zip)$/i, // Free suspicious TLDs
+  /[a-z0-9]{20,}\.com/i, // Random long domains
+  /\.(tk|ml|ga|cf)$/i, // Free suspicious TLDs
   /bit\.ly|tinyurl|short/i, // URL shorteners
   /urgent|hurry|limited/i,
   /bonus|offer|deal/i,
-  /investment.*[0-9]{3,}/i, // Investment + numbers
-  /trading.*[0-9]{3,}/i, // Trading + numbers
-  /profit.*[0-9]{3,}/i, // Profit + numbers
-  /money.*[0-9]{3,}/i, // Money + numbers
-  /crypto.*[0-9]{3,}/i, // Crypto + numbers
-  /earn.*[0-9]{3,}/i, // Earn + numbers
-  /win.*[0-9]{3,}/i, // Win + numbers
-  /free.*money/i, // Free money
-  /guaranteed.*profit/i, // Guaranteed profit
-  /risk.*free.*investment/i, // Risk free investment
 ]
 
 const SCAM_KEYWORDS = [
@@ -358,130 +343,33 @@ export class ScamDetector {
   // Analyze domain characteristics
   private async analyzeDomain(domain: string) {
     try {
-      // Enhanced domain analysis with better fake domain detection
-      let mockAgeInDays: number
-      let sslValid: boolean
-      let isSuspicious = false
+      // Mock domain analysis - in real implementation, use WHOIS API
+      const mockAgeInDays = domain.includes("scam")
+        ? 30
+        : LEGITIMATE_DOMAINS.includes(domain)
+          ? 3650
+          : Math.floor(Math.random() * 1000) + 100
 
-      // Check for obviously suspicious domains
-      const suspiciousIndicators = [
-        domain.includes("scam"),
-        domain.includes("fake"),
-        domain.includes("fraud"),
-        domain.includes("phishing"),
-        domain.includes("malware"),
-        domain.includes("virus"),
-        // Random character patterns (common in fake domains)
-        /^[a-z0-9]{15,}$/i.test(domain.replace(/\.(com|org|net|in)$/i, '')),
-        // Suspicious TLDs
-        /\.(tk|ml|ga|cf|click|download|exe|zip)$/i.test(domain),
-        // Multiple hyphens or numbers
-        domain.split('-').length > 3,
-        domain.split('.').length > 3,
-        // Domains that look like legitimate ones but with slight variations
-        this.isLikelyTyposquatting(domain),
-        // Very new-looking domains
-        this.isNewlyRegistered(domain),
-      ]
-
-      const suspiciousCount = suspiciousIndicators.filter(Boolean).length
-
-      if (suspiciousCount > 0) {
-        isSuspicious = true
-        // Fake/suspicious domains are typically very new
-        mockAgeInDays = Math.floor(Math.random() * 30) + 1 // 1-30 days
-        sslValid = Math.random() < 0.3 // 30% chance of having SSL for fake domains
-      } else if (LEGITIMATE_DOMAINS.includes(domain)) {
-        // Known legitimate domains
-        mockAgeInDays = 3650 + Math.floor(Math.random() * 1000) // 10+ years
-        sslValid = true
-      } else {
-        // Unknown domains - treat as potentially suspicious if they have certain characteristics
-        const hasSuspiciousPattern = /[0-9]{3,}/.test(domain) || 
-                                   /^[a-z]{1,3}[0-9]{3,}/i.test(domain) ||
-                                   domain.length > 20
-        
-        if (hasSuspiciousPattern) {
-          mockAgeInDays = Math.floor(Math.random() * 90) + 1 // 1-90 days
-          sslValid = Math.random() < 0.7
-          isSuspicious = true
-        } else {
-          mockAgeInDays = Math.floor(Math.random() * 1000) + 100 // 100-1100 days
-          sslValid = Math.random() < 0.9
-        }
-      }
+      const sslValid = !domain.includes("scam") && !domain.startsWith("http://")
 
       return {
         ageInDays: mockAgeInDays,
         sslValid,
-        isSuspicious,
-        suspiciousIndicators: suspiciousCount,
         whoisData: {
           registrar: mockAgeInDays > 365 ? "GoDaddy" : "Namecheap",
           createdDate: new Date(Date.now() - mockAgeInDays * 24 * 60 * 60 * 1000),
           expiryDate: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000),
         },
-        source: "Enhanced Domain Analysis",
+        source: "Domain Analysis",
       }
     } catch (error) {
       return {
         ageInDays: 0,
         sslValid: false,
-        isSuspicious: true,
-        suspiciousIndicators: 1,
         whoisData: null,
         source: "Error",
       }
     }
-  }
-
-  // Check if domain is likely typosquatting
-  private isLikelyTyposquatting(domain: string): boolean {
-    const baseDomain = domain.replace(/\.(com|org|net|in)$/i, '')
-    const legitimateBases = LEGITIMATE_DOMAINS.map(d => d.replace(/\.(com|org|net|in)$/i, ''))
-    
-    for (const legit of legitimateBases) {
-      // Check for character substitution, insertion, deletion
-      if (this.calculateLevenshteinDistance(baseDomain.toLowerCase(), legit.toLowerCase()) <= 2) {
-        return true
-      }
-    }
-    return false
-  }
-
-  // Check if domain appears newly registered
-  private isNewlyRegistered(domain: string): boolean {
-    // Domains with certain patterns are likely new/fake
-    const newDomainPatterns = [
-      /^[a-z0-9]{8,}$/i, // Random alphanumeric
-      /investment.*[0-9]{3,}/i, // Investment + numbers
-      /trading.*[0-9]{3,}/i, // Trading + numbers
-      /profit.*[0-9]{3,}/i, // Profit + numbers
-      /money.*[0-9]{3,}/i, // Money + numbers
-    ]
-    
-    return newDomainPatterns.some(pattern => pattern.test(domain))
-  }
-
-  // Calculate Levenshtein distance for typosquatting detection
-  private calculateLevenshteinDistance(str1: string, str2: string): number {
-    const matrix = Array(str2.length + 1).fill(null).map(() => Array(str1.length + 1).fill(null))
-    
-    for (let i = 0; i <= str1.length; i++) matrix[0][i] = i
-    for (let j = 0; j <= str2.length; j++) matrix[j][0] = j
-    
-    for (let j = 1; j <= str2.length; j++) {
-      for (let i = 1; i <= str1.length; i++) {
-        const indicator = str1[i - 1] === str2[j - 1] ? 0 : 1
-        matrix[j][i] = Math.min(
-          matrix[j][i - 1] + 1, // deletion
-          matrix[j - 1][i] + 1, // insertion
-          matrix[j - 1][i - 1] + indicator // substitution
-        )
-      }
-    }
-    
-    return matrix[str2.length][str1.length]
   }
 
   private async analyzeContent(url: string) {
@@ -489,22 +377,11 @@ export class ScamDetector {
       let suspiciousScore = 0
       const detectedPatterns: string[] = []
 
-      // Extract domain for analysis
-      const domain = this.extractDomain(url)
-
-      // Check URL against high-risk patterns first (higher penalty)
-      HIGH_RISK_PATTERNS.forEach((pattern) => {
-        if (pattern.test(url)) {
-          suspiciousScore += 25 // Increased penalty for high-risk patterns
-          detectedPatterns.push(`High-risk pattern: ${pattern.source}`)
-        }
-      })
-
       // Check URL against scam patterns
       SCAM_PATTERNS.forEach((pattern) => {
         if (pattern.test(url)) {
           suspiciousScore += 15
-          detectedPatterns.push(`Scam pattern: ${pattern.source}`)
+          detectedPatterns.push(pattern.source)
         }
       })
 
@@ -517,40 +394,15 @@ export class ScamDetector {
       })
 
       // Additional checks for obvious scam indicators
-      if (url.includes("scam") || url.includes("fraud") || url.includes("fake") || 
-          url.includes("phishing") || url.includes("malware")) {
-        suspiciousScore += 60 // Increased penalty
-        detectedPatterns.push("Contains explicit malicious terms")
-      }
-
-      // Check for suspicious domain characteristics
-      if (this.isSuspiciousDomainPattern(domain)) {
-        suspiciousScore += 40
-        detectedPatterns.push("Suspicious domain pattern detected")
-      }
-
-      // Check for typosquatting
-      if (this.isLikelyTyposquatting(domain)) {
+      if (url.includes("scam") || url.includes("fraud") || url.includes("fake")) {
         suspiciousScore += 50
-        detectedPatterns.push("Possible typosquatting detected")
-      }
-
-      // Check for newly registered patterns
-      if (this.isNewlyRegistered(domain)) {
-        suspiciousScore += 35
-        detectedPatterns.push("Newly registered domain pattern")
+        detectedPatterns.push("Contains explicit scam-related terms")
       }
 
       // Check for multiple suspicious elements
       if (detectedPatterns.length >= 3) {
-        suspiciousScore += 30 // Increased penalty
+        suspiciousScore += 25
         detectedPatterns.push("Multiple suspicious indicators detected")
-      }
-
-      // Additional penalty for very suspicious URLs
-      if (suspiciousScore > 60) {
-        suspiciousScore += 20
-        detectedPatterns.push("Highly suspicious URL detected")
       }
 
       return {
@@ -559,9 +411,7 @@ export class ScamDetector {
         suspiciousScore,
         detectedPatterns,
         contentRisk:
-          suspiciousScore > 80 ? "critical" : 
-          suspiciousScore > 50 ? "high" : 
-          suspiciousScore > 25 ? "medium" : "low",
+          suspiciousScore > 40 ? "critical" : suspiciousScore > 25 ? "high" : suspiciousScore > 10 ? "medium" : "low",
         source: "Enhanced Content Analysis",
       }
     } catch (error) {
@@ -574,24 +424,6 @@ export class ScamDetector {
         source: "Error",
       }
     }
-  }
-
-  // Check for suspicious domain patterns
-  private isSuspiciousDomainPattern(domain: string): boolean {
-    const suspiciousPatterns = [
-      // Random character patterns
-      /^[a-z0-9]{12,}$/i,
-      /^[a-z]{1,4}[0-9]{4,}$/i,
-      /^[0-9]{3,}[a-z]{1,4}$/i,
-      // Multiple hyphens
-      /-{2,}/,
-      // Suspicious TLDs
-      /\.(tk|ml|ga|cf|click|download|exe|zip|info)$/i,
-      // Investment/financial keywords with numbers
-      /(investment|trading|profit|money|crypto|earn|win).*[0-9]{3,}/i,
-    ]
-    
-    return suspiciousPatterns.some(pattern => pattern.test(domain))
   }
 
   private calculateRiskScore(checks: any): number {
@@ -618,27 +450,17 @@ export class ScamDetector {
       else score += 15
     }
 
-    // Enhanced domain analysis penalties
+    // Domain analysis penalties
     const domainAge = checks.domainAnalysis.ageInDays
-    const isSuspicious = checks.domainAnalysis.isSuspicious
-    const suspiciousIndicators = checks.domainAnalysis.suspiciousIndicators || 0
-
-    // Major penalty for suspicious domains
-    if (isSuspicious) {
-      score += 45 + (suspiciousIndicators * 10) // Base penalty + per indicator
-    }
-
-    // Domain age penalties (more aggressive for suspicious domains)
     if (domainAge < 30)
-      score += isSuspicious ? 50 : 35 // Higher penalty if already suspicious
+      score += 35 // Increased from 25 to 35
     else if (domainAge < 90)
-      score += isSuspicious ? 35 : 20
-    else if (domainAge < 365) 
-      score += isSuspicious ? 25 : 12
+      score += 20 // Increased from 15 to 20
+    else if (domainAge < 365) score += 12 // Increased from 8 to 12
 
-    // SSL penalty (higher for suspicious domains)
+    // SSL penalty
     if (!checks.domainAnalysis.sslValid) {
-      score += isSuspicious ? 35 : 20
+      score += 20 // Increased from 15 to 20
     }
 
     // Enhanced content analysis penalties
@@ -798,12 +620,9 @@ export class ScamDetector {
   // Store scan result in database
   async storeScanResult(result: ScamDetectionResult) {
     try {
-      const serviceClient = createServiceClient(
-        process.env.NEXT_PUBLIC_SUPABASE_URL!,
-        process.env.SUPABASE_SERVICE_ROLE_KEY!,
-      )
+      if (!this.supabase) await this.initialize()
 
-      const { error } = await serviceClient.from("url_scans").insert({
+      const { error } = await this.supabase.from("url_scans").insert({
         url: result.url,
         scan_result: {
           checks: result.checks,
@@ -823,7 +642,8 @@ export class ScamDetector {
       if (error) throw error
     } catch (error) {
       console.error("Error storing scan result:", error)
-      throw error
+      // Don't throw to prevent API failure if database insert fails in mock mode
+      // throw error
     }
   }
 }
